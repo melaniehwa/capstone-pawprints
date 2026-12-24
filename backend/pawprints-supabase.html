@@ -1,0 +1,673 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Pawprints – Pet Milestone Journal</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="pawprints-build" content="2026-12-23 ai-vet-helper v6">
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.js"></script>
+<style>
+:root{--bg:#14172e;--surface:#232a54;--ink:#fff1e8;--muted:#a9b0d6;--line:#3b4480;--accent:#ff77a8;--accent-ink:#1a1c2c;--mint:#00e436;--butter:#ffec27;--cyan:#29adff;--danger:#ff004d;--px:6px 6px 0 #000;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;color:var(--ink);font-family:"VT323",ui-monospace,monospace;font-size:1.3rem;line-height:1.3;letter-spacing:.3px;
+background-color:var(--bg);
+background-image:linear-gradient(rgba(255,255,255,.035) 2px,transparent 2px),linear-gradient(90deg,rgba(255,255,255,.035) 2px,transparent 2px);
+background-size:32px 32px;image-rendering:pixelated}
+body::after{content:"";position:fixed;inset:0;pointer-events:none;background:repeating-linear-gradient(to bottom,rgba(0,0,0,.14) 0 1px,transparent 1px 3px);z-index:50}
+main{max-width:740px;margin:0 auto;padding:28px 18px 70px}
+h1,h2{font-family:"Press Start 2P",monospace;text-transform:uppercase;font-weight:400;line-height:1.35}
+h1{font-size:clamp(1.3rem,5.5vw,2.1rem);margin:0 0 10px;color:var(--accent);text-shadow:4px 4px 0 #000}
+h1::after{content:"_";color:var(--butter);animation:blink 1s steps(1) infinite}
+@keyframes blink{50%{opacity:0}}
+@media (prefers-reduced-motion:reduce){h1::after{animation:none}}
+h2{font-size:.85rem;margin:0 0 12px;color:var(--butter)}
+.sub,.meta{color:var(--muted);margin:0}.sub{margin-bottom:18px}.meta{font-size:1.1rem}
+[hidden]{display:none!important}
+.top{display:flex;justify-content:space-between;gap:10px;align-items:flex-start;flex-wrap:wrap}
+.tabs{display:flex;gap:10px;margin:0 0 22px;flex-wrap:wrap}
+.tabs button[aria-pressed="true"]{background:var(--mint);color:#06240d}
+form,.card{background:var(--surface);border:4px solid var(--ink);padding:20px;box-shadow:var(--px)}
+form{display:grid;gap:14px;grid-template-columns:1fr 1fr}
+form.editing{border-color:var(--butter);box-shadow:6px 6px 0 var(--accent)}
+.full{grid-column:1/-1}
+label{display:grid;gap:5px;font-size:1.2rem;text-transform:uppercase;color:var(--muted)}
+label.inline{display:flex;gap:10px;align-items:center}label.inline input{width:22px;height:22px;accent-color:var(--mint)}
+input,select,textarea{font:inherit;color:var(--ink);background:var(--bg);border:3px solid var(--line);border-radius:0;padding:8px 12px;width:100%;text-transform:none;box-shadow:inset 3px 3px 0 rgba(0,0,0,.45)}
+input[type=file]{padding:6px 10px}
+textarea{min-height:92px;resize:vertical}
+:focus-visible{outline:4px solid var(--butter);outline-offset:2px}
+.row{display:flex;gap:12px;flex-wrap:wrap;align-items:center}
+button{font:inherit;font-size:1.25rem;text-transform:uppercase;border-radius:0;border:3px solid #000;background:var(--cyan);color:#001b33;padding:6px 16px;cursor:pointer;
+box-shadow:inset -4px -4px 0 rgba(0,0,0,.3),inset 4px 4px 0 rgba(255,255,255,.35),0 4px 0 #000;transition:none}
+button:hover{filter:brightness(1.12)}
+button:active{transform:translateY(4px);box-shadow:inset -4px -4px 0 rgba(0,0,0,.3),inset 4px 4px 0 rgba(255,255,255,.35)}
+button:disabled{opacity:.55;cursor:wait}
+button.primary{background:var(--accent);color:var(--accent-ink)}
+button.danger{background:var(--danger);color:#fff}
+.err{color:var(--danger);font-size:1.15rem}
+.card{margin-top:26px;border-color:var(--cyan)}
+.chart svg{width:100%;height:auto;display:block}
+.chart text{fill:var(--muted);font-size:11px;font-family:"VT323",monospace}
+.chart .g{stroke:var(--line);stroke-dasharray:4 4}
+.chart path{stroke:var(--accent);fill:none;stroke-width:4;stroke-linejoin:miter;stroke-linecap:square;shape-rendering:crispEdges}
+.chart rect{fill:var(--butter);stroke:#000;stroke-width:2;shape-rendering:crispEdges}
+.list{margin:28px 0 0;padding:0 0 0 30px;list-style:none;border-left:4px dashed var(--line)}
+.list.plain{border-left:none;padding-left:0}
+.post{position:relative;background:var(--surface);border:4px solid var(--ink);padding:14px 18px;margin:0 0 22px;box-shadow:var(--px)}
+.list:not(.plain) .post::before{content:"";position:absolute;left:-46px;top:16px;width:20px;height:20px;background:var(--butter);border:4px solid #000;box-shadow:0 0 0 4px var(--bg)}
+.post h3{margin:2px 0 6px;font-size:1.6rem;font-weight:400;color:var(--butter);text-transform:uppercase}
+.post p.note{margin:0 0 12px;white-space:pre-wrap}
+.post img{display:block;width:100%;max-height:340px;object-fit:cover;border:4px solid var(--ink);outline:4px solid #000;margin:10px 0 14px;background:var(--bg)}
+.badge{display:inline-block;font-size:1rem;background:var(--mint);color:#06240d;padding:0 8px;margin-left:8px;border:2px solid #000;text-transform:uppercase}
+.empty{color:var(--muted);padding:22px;border:4px dashed var(--line);text-align:center;background:var(--surface)}
+.bar{display:flex;gap:10px;align-items:center;justify-content:space-between;margin-top:30px;flex-wrap:wrap}
+.confirm{display:flex;gap:8px;align-items:center;flex-wrap:wrap;color:var(--danger);text-transform:uppercase}
+img.prev{max-width:180px;max-height:140px;border:4px solid var(--ink);display:block}
+details.acc{background:var(--surface);border:4px solid var(--ink);padding:10px 16px;margin:0 0 14px;box-shadow:var(--px)}
+details.acc summary{cursor:pointer;font-size:1.45rem;text-transform:uppercase;color:var(--butter)}
+details.acc[open] summary{color:var(--mint)}
+details.acc p,details.acc ol{margin:8px 0 4px}details.acc li{margin:4px 0}
+.btnlink{display:inline-block;text-decoration:none;text-transform:uppercase;border:3px solid #000;background:var(--butter);color:#2b2400;padding:6px 16px;
+box-shadow:inset -4px -4px 0 rgba(0,0,0,.25),inset 4px 4px 0 rgba(255,255,255,.4),0 4px 0 #000}
+.btnlink:active{transform:translateY(4px);box-shadow:none}
+.alert{background:var(--danger);color:#fff;border:4px solid #000;padding:12px 16px;margin:0 0 14px;text-transform:uppercase;box-shadow:var(--px)}
+.aiout{margin-top:18px;background:var(--surface);border:4px solid var(--mint);padding:16px 18px;box-shadow:var(--px)}
+.aiout .sec{margin:0 0 16px}.aiout .sec:last-child{margin:0}
+.aiout h3{font-family:"Press Start 2P",monospace;font-size:.7rem;font-weight:400;text-transform:uppercase;color:var(--butter);margin:0 0 8px}
+.aiout p{margin:0 0 6px;white-space:pre-wrap}
+.aiout .urg{display:inline-block;padding:4px 12px;border:3px solid #000;text-transform:uppercase}
+.urg-e{background:var(--danger);color:#fff}.urg-w{background:var(--butter);color:#2b2400}.urg-ok{background:var(--mint);color:#06240d}
+.fine{font-size:1.05rem;color:var(--muted);margin:10px 0 0}
+#auth{max-width:440px;grid-template-columns:1fr;margin-top:10px}
+@media(max-width:520px){form{grid-template-columns:1fr}.list{padding-left:26px}.list:not(.plain) .post::before{left:-42px}}
+</style>
+</head>
+<body>
+<main>
+  <div class="top">
+    <div><h1>🐾 Pawprints</h1><p class="sub" id="who">Post your pet’s growth milestones, track their weight and share the good moments.</p></div>
+    <button id="out" hidden>Sign out</button>
+  </div>
+
+  <div class="empty" id="setup" hidden>Setup needed: your .env values only reach this page when it is served by the Pawprints server. Run "uvicorn main:app --reload --port 8000" and open http://localhost:8000. (Opening this file directly, or serving it with Vite or another tool, skips the .env.)</div>
+
+  <!-- LOGIN / SIGN UP -->
+  <form id="auth" hidden>
+    <h2 id="authTitle">Sign in</h2>
+    <label id="nameField" hidden>Display name<input id="dname" maxlength="40" autocomplete="name" placeholder="Melanie"></label>
+    <label>Email<input id="email" type="email" required autocomplete="email"></label>
+    <label>Password<input id="pw" type="password" required minlength="6" autocomplete="current-password"></label>
+    <div class="row">
+      <button class="primary" id="authGo" type="submit">Sign in</button>
+      <button type="button" id="authSwap">Create an account instead</button>
+    </div>
+    <p class="err" id="authErr" role="alert"></p>
+  </form>
+
+  <div id="app" hidden>
+    <div class="tabs">
+      <button id="tMine" aria-pressed="true">🐶 My milestones</button>
+      <button id="tShared" aria-pressed="false">💌 Shared by pet owners</button>
+      <button id="tLearn" aria-pressed="false">📚 Learn</button>
+      <button id="tHelp" aria-pressed="false">🩺 AI Vet Helper</button>
+      <button id="tFind" aria-pressed="false">📍 Find help</button>
+    </div>
+
+    <section id="mine">
+      <form id="form" novalidate>
+        <label>Pet name<input id="pet" list="petNames" autocomplete="off" required maxlength="40" placeholder="Mochi"><datalist id="petNames"></datalist></label>
+        <label>Pet type
+          <select id="species"><option value="">Not set</option><option value="dog">Dog</option><option value="cat">Cat</option><option value="bird">Bird</option><option value="lizard">Lizard</option><option value="hamster">Hamster</option><option value="other">Other</option></select>
+        </label>
+        <label>Pet’s birthday (optional)<input id="birth" type="date"></label>
+        <label>Milestone type
+          <select id="type"><option>First steps</option><option>First vet visit</option><option>First trick</option><option>Weight check</option><option>First swim</option><option>Birthday</option><option>Other</option></select>
+        </label>
+        <label class="full">Title<input id="title" required maxlength="80" placeholder="Sat on command for the first time"></label>
+        <label>Date<input id="date" type="date" required></label>
+        <label>Weight in kg (optional)<input id="weight" type="number" min="0" step="0.1" placeholder="4.2"></label>
+        <label class="full">Notes<textarea id="notes" maxlength="600" placeholder="What happened? How did it go?"></textarea></label>
+        <label class="full">Photo (optional)<input id="photo" type="file" accept="image/*"></label>
+        <label class="inline full" id="rmField" hidden><input id="rmPhoto" type="checkbox"> Remove current photo</label>
+        <label class="inline full"><input id="share" type="checkbox"> Share this post with other pet owners</label>
+        <div class="full row">
+          <button class="primary" id="save" type="submit">Post milestone</button>
+          <button type="button" id="cancel" hidden>Cancel edit</button>
+          <span id="err" class="err" role="alert"></span>
+        </div>
+      </form>
+
+      <div class="card chart" id="chartCard" hidden><h2 id="chartTitle">📈 Growth chart</h2><div id="chart"></div></div>
+
+      <div class="bar">
+        <label class="inline" style="font-weight:600">Show <select id="filter" style="width:auto"></select></label>
+        <span class="meta" id="count"></span>
+      </div>
+      <ol class="list" id="list"></ol>
+    </section>
+
+    <section id="sharedSec" hidden>
+      <p class="sub">Milestones that other pet owners chose to share.</p>
+      <ol class="list plain" id="sharedList"></ol>
+    </section>
+
+    <section id="learnSec" hidden>
+      <div class="tabs" id="animalTabs" role="group" aria-label="Choose an animal"></div>
+      <div class="tabs">
+        <button id="lMs" aria-pressed="true">Milestones by age</button>
+        <button id="lTr" aria-pressed="false">Teach a trick</button>
+        <button id="lCare" aria-pressed="false">Care basics</button>
+      </div>
+      <div id="learnBody"></div>
+    </section>
+
+    <section id="helpSec" hidden>
+      <form id="aiForm" novalidate>
+        <h2 class="full">🩺 AI Vet Helper</h2>
+        <p class="sub full" style="margin:0">Select a pet from your milestones and its animal type and age load automatically. Describe the issue, add a photo if it helps, and the AI suggests what it might be and how to fix it.</p>
+        <label class="full">Select pet<select id="aiPet"></select></label>
+        <p class="meta full" id="aiHint" style="margin:0"></p>
+        <label>Animal type
+          <select id="aiType"><option value="">Choose…</option><option value="dog">Dog</option><option value="cat">Cat</option><option value="bird">Bird</option><option value="lizard">Lizard</option><option value="hamster">Hamster</option><option value="other">Other</option></select>
+        </label>
+        <label>Age<input id="aiAge" maxlength="30" placeholder="Loads from your pet’s birthday"></label>
+        <label class="full">Breed or species (optional)<input id="aiBreed" maxlength="40" placeholder="e.g. Dachshund, budgie, bearded dragon"></label>
+        <label class="full">What issue are you seeing?<textarea id="aiQ" maxlength="1500" placeholder="e.g. She’s been scratching her ear nonstop since yesterday."></textarea></label>
+        <label class="full">Upload a photo of the issue (optional)<input id="aiPhoto" type="file" accept="image/*"></label>
+        <div class="full row" id="aiPrevRow" hidden><img class="prev" id="aiPrev" alt="Preview of your photo"><button type="button" id="aiClear">Remove photo</button></div>
+        <div class="full row"><button class="primary" id="aiGo" type="submit">Find the issue</button><span id="aiErr" class="err" role="alert"></span></div>
+        <p class="fine full">General guidance from an AI, not a diagnosis. Your description and photo are sent to Google’s Gemini to write the answer. If you are worried, call your vet.</p>
+      </form>
+      <div class="alert" id="aiAlert" role="alert" hidden>🚨 This could be an emergency. Please contact your nearest emergency vet now rather than waiting for an answer here.</div>
+      <div class="aiout" id="aiOut" hidden></div>
+    </section>
+
+    <section id="findSec" hidden>
+      <div class="card" style="margin-top:0">
+        <h2>📍 Find pet help nearby</h2>
+        <p class="sub">These open Google Maps with a search for your area.</p>
+        <div class="row" style="margin-bottom:14px">
+          <input id="area" placeholder="Your area, e.g. Petaling Jaya (optional)" style="flex:1;min-width:200px">
+          <button type="button" id="locBtn">Use my location</button>
+        </div>
+        <p class="meta" id="locMsg" style="margin-bottom:12px"></p>
+        <div class="row" id="finds"></div>
+      </div>
+    </section>
+  </div>
+  <p class="fine" style="margin-top:40px">Pawprints build 2026-12-23 ai-vet-helper v6</p>
+</main>
+
+<script>
+// ====== 1. Project values. When served by main.py these two are replaced by SUPABASE_URL / SUPABASE_ANON_KEY from .env ======
+var SUPABASE_URL = "https://bycwccheeaceroufcpji.supabase.co";
+var SUPABASE_ANON_KEY = "sb_publishable_-bOfS7jZSNwPGz7aPNHwVg_fpThxLS_";   // PUBLISHABLE key only, safe in the browser because of RLS. Never a service_role/secret key.
+var BUCKET = "pet-photos";   // must match the bucket created in supabase-setup.sql
+var AI_URL = "";   // main.py fills this in with "/api/ai-vet". Leave "" to use the Supabase edge function (ai-vet) instead.
+// ===================================================================================
+
+(function(){
+  var $=function(id){return document.getElementById(id)};
+  function el(t,c,x){var n=document.createElement(t);if(c)n.className=c;if(x!==undefined)n.textContent=x;return n}
+  if(SUPABASE_URL.indexOf("YOUR_")===0){$("setup").hidden=false;return}
+  var sb=supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY);
+  var uid=null,rows=[],editId=null,confirmId=null,busy=false,signup=false;
+
+  function fmt(d){try{return new Date(d+"T00:00:00").toLocaleDateString(undefined,{year:"numeric",month:"short",day:"numeric"})}catch(e){return String(d)}}
+  function photoUrl(p){return p?sb.storage.from(BUCKET).getPublicUrl(p).data.publicUrl:null}
+  function shrink(f){return new Promise(function(res,rej){
+    var img=new Image(),u=URL.createObjectURL(f);
+    img.onload=function(){var k=Math.min(1,1280/Math.max(img.width,img.height)),c=document.createElement("canvas");
+      c.width=Math.round(img.width*k);c.height=Math.round(img.height*k);c.getContext("2d").drawImage(img,0,0,c.width,c.height);
+      URL.revokeObjectURL(u);c.toBlob(function(b){b?res(b):rej(new Error("Couldn’t read that image."))},"image/jpeg",.82)};
+    img.onerror=function(){rej(new Error("Couldn’t read that image."))};img.src=u})}
+
+  // ---------- AUTH ----------
+  function setSignup(on){signup=on;$("authTitle").textContent=on?"Create an account":"Sign in";
+    $("authGo").textContent=on?"Sign up":"Sign in";$("nameField").hidden=!on;
+    $("authSwap").textContent=on?"I already have an account":"Create an account instead";
+    $("pw").autocomplete=on?"new-password":"current-password"}
+  $("authSwap").onclick=function(){setSignup(!signup);$("authErr").textContent=""};
+  $("auth").addEventListener("submit",async function(ev){
+    ev.preventDefault();$("authErr").textContent="";$("authGo").disabled=true;
+    var email=$("email").value.trim(),pw=$("pw").value,r;
+    if(signup){
+      r=await sb.auth.signUp({email:email,password:pw,options:{data:{name:$("dname").value.trim()}}});
+      if(!r.error&&!r.data.session)$("authErr").textContent="Check your email to confirm your account, then sign in."
+    }else r=await sb.auth.signInWithPassword({email:email,password:pw});
+    if(r.error)$("authErr").textContent=authMessage(r.error);
+    $("authGo").disabled=false;
+  });
+  // plain-English versions of the sign-in errors people hit most
+  function authMessage(e){
+    var m=(e.message||"").toLowerCase();
+    if(m.indexOf("rate limit")>=0)return "Too many sign-up emails were sent just now. Please wait about an hour, or ask the site owner to create your account.";
+    if(m.indexOf("invalid login")>=0)return "Wrong email or password, or the email isn’t confirmed yet. Check your inbox for the confirmation link.";
+    if(m.indexOf("already registered")>=0)return "That email already has an account. Use “I already have an account” to sign in.";
+    if(m.indexOf("email not confirmed")>=0)return "Please click the confirmation link we emailed you, then sign in.";
+    if(m.indexOf("password")>=0&&m.indexOf("least")>=0)return "Your password is too short. Use at least 6 characters.";
+    return e.message;
+  }
+  $("out").onclick=function(){sb.auth.signOut()};
+
+  sb.auth.onAuthStateChange(function(_e,session){
+    var user=session&&session.user;
+    uid=user?user.id:null;
+    $("auth").hidden=!!user;$("app").hidden=!user;$("out").hidden=!user;
+    if(user){
+      var nm=(user.user_metadata&&user.user_metadata.name)||user.email;
+      $("who").textContent="Signed in as "+nm+".";resetForm();load();
+    }else{rows=[];$("who").textContent="Post your pet’s growth milestones, track their weight and share the good moments."}
+  });
+
+  // ---------- READ ----------
+  async function load(){
+    var r=await sb.from("milestones").select("*").order("date",{ascending:false});
+    if(r.error){$("err").textContent="Couldn’t load posts: "+r.error.message;return}
+    rows=r.data||[];render();
+  }
+
+  // ---------- CREATE / UPDATE ----------
+  $("form").addEventListener("submit",async function(ev){
+    ev.preventDefault();if(busy)return;
+    var pet=$("pet").value.trim(),title=$("title").value.trim(),date=$("date").value;
+    if(!pet||!title||!date){$("err").textContent="Add a pet name, a title and a date.";return}
+    $("err").textContent="";busy=true;$("save").disabled=true;
+    var uploaded=null;
+    try{
+      var old=editId?rows.filter(function(p){return p.id===editId})[0]:null,path=old&&old.photo_path||null,oldPath=path,f=$("photo").files[0],dropOld=false;
+      if(f){path=uid+"/"+crypto.randomUUID()+".jpg";
+        var up=await sb.storage.from(BUCKET).upload(path,await shrink(f),{contentType:"image/jpeg"});
+        if(up.error)throw up.error;
+        uploaded=path;dropOld=true;
+      }else if($("rmPhoto").checked){path=null;dropOld=true}
+      var rec={pet:pet,species:$("species").value||null,birth_date:$("birth").value||null,type:$("type").value,title:title,date:date,weight:$("weight").value===""?null:+$("weight").value,
+        notes:$("notes").value.trim(),photo_path:path,shared:$("share").checked};
+      var r;
+      if(editId)r=await sb.from("milestones").update(rec).eq("id",editId);
+      else{var u=(await sb.auth.getUser()).data.user;rec.author_name=(u.user_metadata&&u.user_metadata.name)||u.email.split("@")[0];
+        r=await sb.from("milestones").insert(rec)}
+      if(r.error)throw r.error;
+      if(dropOld&&oldPath)sb.storage.from(BUCKET).remove([oldPath]);   // only after the post itself was saved
+      resetForm();await load();
+    }catch(e){
+      if(uploaded)sb.storage.from(BUCKET).remove([uploaded]);   // don't leave an orphan photo behind a failed save
+      $("err").textContent=e.message||"Couldn’t save.";
+    }
+    busy=false;$("save").disabled=false;
+  });
+
+  function startEdit(id){
+    var p=rows.filter(function(x){return x.id===id})[0];if(!p)return;
+    editId=id;$("pet").value=p.pet;$("species").value=p.species||"";$("birth").value=p.birth_date||"";$("type").value=p.type;$("title").value=p.title;$("date").value=p.date;
+    $("weight").value=p.weight==null?"":p.weight;$("notes").value=p.notes||"";$("share").checked=!!p.shared;
+    $("photo").value="";$("rmPhoto").checked=false;$("rmField").hidden=!p.photo_path;
+    $("save").textContent="Save changes";$("cancel").hidden=false;$("form").classList.add("editing");
+    $("form").scrollIntoView({behavior:"smooth",block:"center"});$("title").focus();
+  }
+  function resetForm(){
+    editId=null;$("form").reset();$("date").value=new Date().toISOString().slice(0,10);$("birth").max=$("date").value;$("rmField").hidden=true;
+    $("save").textContent="Post milestone";$("cancel").hidden=true;$("form").classList.remove("editing");
+  }
+  $("cancel").onclick=resetForm;
+
+  // ---------- DELETE / SHARE ----------
+  async function del(p){
+    var r=await sb.from("milestones").delete().eq("id",p.id);
+    if(r.error)$("err").textContent=r.error.message;
+    else if(p.photo_path)sb.storage.from(BUCKET).remove([p.photo_path]);
+    confirmId=null;if(editId===p.id)resetForm();load();
+  }
+  async function toggleShare(p){
+    var r=await sb.from("milestones").update({shared:!p.shared}).eq("id",p.id);
+    if(r.error)$("err").textContent=r.error.message;load();
+  }
+
+  // ---------- RENDER ----------
+  function card(p,own){
+    var li=el("li","post");
+    var m=el("p","meta",fmt(p.date)+" · "+p.pet+" · "+p.type+(p.weight!=null?" · "+p.weight+" kg":""));
+    if(own&&p.shared)m.appendChild(el("span","badge","💌 Shared"));
+    li.appendChild(m);
+    if(!own)li.appendChild(el("p","meta","Posted by "+(p.author_name||"a pet owner")));
+    li.appendChild(el("h3",null,p.title));
+    var src=photoUrl(p.photo_path);if(src){var im=el("img");im.src=src;im.alt=p.title;im.loading="lazy";li.appendChild(im)}
+    if(p.notes)li.appendChild(el("p","note",p.notes));
+    return li;
+  }
+  function render(){
+    var mine=rows.filter(function(p){return p.user_id===uid}),others=rows.filter(function(p){return p.user_id!==uid&&p.shared});
+    var f=$("filter"),cur=f.value||"All pets",pets=[];
+    mine.forEach(function(p){if(pets.indexOf(p.pet)<0)pets.push(p.pet)});
+    f.innerHTML="";["All pets"].concat(pets).forEach(function(n){var o=el("option",null,n);o.value=n;f.appendChild(o)});
+    f.value=(cur==="All pets"||pets.indexOf(cur)>=0)?cur:"All pets";
+
+    var shown=mine.filter(function(p){return f.value==="All pets"||p.pet===f.value});
+    $("count").textContent=shown.length+(shown.length===1?" milestone":" milestones");
+    var list=$("list");list.innerHTML="";list.classList.toggle("plain",!shown.length);
+    if(!shown.length)list.appendChild(el("li","empty","🐾 No milestones yet. Fill in the form above to post your first one!"));
+    shown.forEach(function(p){
+      var li=card(p,true),row=el("div","row");
+      if(confirmId===p.id){
+        var c=el("div","confirm");c.appendChild(el("span",null,"Delete this milestone?"));
+        var y=el("button","danger","Yes, delete");y.onclick=function(){del(p)};
+        var n=el("button",null,"Keep it");n.onclick=function(){confirmId=null;render()};
+        c.appendChild(y);c.appendChild(n);row.appendChild(c);
+      }else{
+        var e=el("button",null,"Edit");e.onclick=function(){startEdit(p.id)};
+        var s=el("button",null,p.shared?"Stop sharing":"Share");s.onclick=function(){toggleShare(p)};
+        var d=el("button","danger","Delete");d.onclick=function(){confirmId=p.id;render()};
+        row.appendChild(e);row.appendChild(s);row.appendChild(d);
+      }
+      li.appendChild(row);list.appendChild(li);
+    });
+    drawChart(mine,f.value==="All pets"?pets[0]:f.value);
+    fillPetNames();fillAiPets();
+
+    var sl=$("sharedList");sl.innerHTML="";
+    if(!others.length)sl.appendChild(el("li","empty","💌 Nothing shared by others yet."));
+    others.forEach(function(p){sl.appendChild(card(p,false))});
+  }
+
+  // ---------- GROWTH CHART ----------
+  function drawChart(mine,pet){
+    var cardEl=$("chartCard");if(!pet){cardEl.hidden=true;return}
+    cardEl.hidden=false;$("chartTitle").textContent="📈 Growth chart: "+pet;
+    var pts=mine.filter(function(p){return p.pet===pet&&p.weight!=null}).sort(function(a,b){return a.date.localeCompare(b.date)});
+    var box=$("chart");
+    if(pts.length<2){box.innerHTML="";box.appendChild(el("p","meta","Add weights to at least two of "+pet+"’s milestones to see the growth chart."));return}
+    var W=600,H=220,L=42,R=14,T=14,B=30;
+    var xs=pts.map(function(p){return new Date(p.date+"T00:00:00").getTime()}),ys=pts.map(function(p){return +p.weight});
+    var x0=Math.min.apply(null,xs),x1=Math.max.apply(null,xs);if(x0===x1)x1=x0+864e5;
+    var y0=Math.min.apply(null,ys),y1=Math.max.apply(null,ys),pad=(y1-y0||1)*.15;y0=Math.max(0,y0-pad);y1+=pad;
+    function X(v){return L+(v-x0)/(x1-x0)*(W-L-R)}function Y(v){return H-B-(v-y0)/(y1-y0)*(H-T-B)}
+    var s='<svg viewBox="0 0 '+W+' '+H+'" role="img" aria-label="Weight in kilograms over time">';
+    for(var i=0;i<=3;i++){var v=y0+(y1-y0)*i/3;s+='<line class="g" x1="'+L+'" x2="'+(W-R)+'" y1="'+Y(v)+'" y2="'+Y(v)+'"/><text x="'+(L-6)+'" y="'+(Y(v)+4)+'" text-anchor="end">'+v.toFixed(1)+'</text>'}
+    s+='<text x="'+L+'" y="'+(H-8)+'">'+fmt(pts[0].date)+'</text><text x="'+(W-R)+'" y="'+(H-8)+'" text-anchor="end">'+fmt(pts[pts.length-1].date)+'</text>';
+    s+='<path d="'+pts.map(function(p,i){return (i?"L":"M")+X(xs[i]).toFixed(1)+" "+Y(ys[i]).toFixed(1)}).join(" ")+'"/>';
+    pts.forEach(function(p,i){s+='<rect x="'+(X(xs[i])-6).toFixed(1)+'" y="'+(Y(ys[i])-6).toFixed(1)+'" width="12" height="12"><title>'+fmt(p.date)+': '+ys[i]+' kg</title></rect>'});
+    box.innerHTML=s+'<text x="4" y="12">kg</text></svg>';
+  }
+
+  // ---------- TABS ----------
+  var PANES={mine:["tMine","mine"],shared:["tShared","sharedSec"],learn:["tLearn","learnSec"],help:["tHelp","helpSec"],find:["tFind","findSec"]};
+  function tab(t){Object.keys(PANES).forEach(function(k){$(PANES[k][1]).hidden=k!==t;$(PANES[k][0]).setAttribute("aria-pressed",k===t)})}
+  Object.keys(PANES).forEach(function(k){$(PANES[k][0]).onclick=function(){tab(k)}});
+
+  // ---------- LEARN ----------
+  var MILESTONES=[
+   ["0–2 weeks","Eyes and ears are closed. Puppies mostly nurse and sleep, and rely on their mum for warmth."],
+   ["2–4 weeks","Eyes and ears open, first wobbly steps, baby teeth begin to appear, and the first tail wags and barks show up."],
+   ["4–8 weeks","Weaning onto solid food, play with littermates, and learning bite control. The important socialisation window opens (roughly 3–14 weeks)."],
+   ["8–12 weeks","Usually going to a new home (not before 8 weeks). First vaccinations, name recognition, crate and toilet training begin. Keep introducing new sights, sounds and friendly people gently."],
+   ["3–6 months","Teething and chewing, fast growth, learning basic cues. Baby teeth fall out and adult teeth come in by about 6–7 months. Finish the puppy vaccine course with your vet."],
+   ["6–12 months","Adolescence: more energy and boundary-testing. Many small breeds are close to adult size. Ask your vet about spay or neuter timing."],
+   ["1–2 years","Young adult. Large and giant breeds keep filling out until about 18–24 months. Energy slowly settles with steady training and exercise."],
+   ["Senior years","Around 7 years, earlier for giant breeds. Expect slower walks, stiffer joints and more sleep. Regular vet checks become more important."]];
+  var TRICKS=[
+   ["Sit",["Hold a treat at your dog’s nose.","Slowly move it up and back over their head; their bottom lowers.","The moment they sit, say “sit”, then give the treat.","Repeat, then say “sit” just before you lure."]],
+   ["Down",["Start with your dog sitting.","Hold a treat at their nose and lower it to the floor between their paws.","Slide it forward slowly until their elbows touch the ground.","Say “down” and reward as soon as they lie down."]],
+   ["Stay",["Ask for a sit and show an open palm.","Say “stay”, wait one second, then reward.","Slowly build to longer times, then add one step back.","Use a release word like “okay” so they know when they can move."]],
+   ["Come (recall)",["Start indoors or on a long leash.","Say their name and “come” in a happy voice and step backwards.","Reward big when they reach you.","Never call them to scold; coming to you should always feel good."]],
+   ["Shake a paw",["Ask for a sit.","Hold a treat in a closed fist near their chest.","When they paw at it, say “yes” and reward.","Add the word “shake” and offer your hand, then reward the paw touch."]],
+   ["Leave it",["Hold a treat in a closed fist and let them sniff and nudge.","Wait until they pull away, then say “yes” and reward from your other hand.","Next, try with an open palm, covering it if they dive in.","Practise with things on the floor once they have the idea."]],
+   ["Roll over",["Start with your dog lying down.","Lure a treat slowly from their nose toward their shoulder so their head turns.","Reward each small roll in the right direction.","Join the steps into one full roll, then add the word “roll”."]]];
+  var DOG_CARE=[
+   ["Daily basics","Fresh water always, a balanced dog food suited to their age and size, and daily exercise and play."],
+   ["Vet care","Vaccinations, regular parasite prevention (fleas, ticks, worms) and yearly check-ups. Ask about dental care."],
+   ["Dangerous foods","Chocolate, grapes and raisins, xylitol (a sweetener in some gum and peanut butter), onions, garlic and macadamia nuts are toxic. Call a vet right away if your dog eats any."],
+   ["Mind and body","Dogs need company, walks and things to chew and sniff. Boredom often shows up as chewing, barking or digging."]];
+  var CAT_MS=[
+   ["1–2 weeks","Eyes open, usually around 7–10 days, and ears unfold. Kittens still nurse and sleep most of the day and rely on their mum for warmth."],
+   ["3–4 weeks","First wobbly steps and play, baby teeth appear, and kittens start to use a litter tray by instinct."],
+   ["4–8 weeks","Weaning onto solid food begins. Pouncing and play-fighting teach bite control. The key socialisation window is about 2–7 weeks, so gentle handling now makes friendlier cats."],
+   ["8–12 weeks","Usually ready for a new home from about 8–12 weeks. First vaccinations, plus getting used to a litter tray, scratching post and carrier."],
+   ["3–6 months","Teething: baby teeth fall out and adult teeth are in by about 6 months. Fast growth and lots of climbing. Ask your vet about spay or neuter timing."],
+   ["6–12 months","Adolescence: more energy and limit-testing. Most cats are close to adult size by about 1 year."],
+   ["1–10 years","Adult cat. Large breeds such as Maine Coons keep filling out for a few years. Keep up yearly vet checks and a healthy weight."],
+   ["Senior years","From around 10 years. Watch for weight loss, drinking more, stiffness or hiding. Vet checks twice a year help catch problems early."]];
+  var CAT_TR=[
+   ["Come when called",["Pick a special sound, like a treat-bag shake or a clicker.","Make the sound, then give a treat straight away. Repeat many times.","Call from a few steps away, then from another room.","Reward every time they arrive."]],
+   ["Touch (nose target)",["Hold one finger or a spoon a few centimetres from their nose.","When they sniff or touch it, say “yes” and give a treat.","Move the target a little farther each time.","This is the base for many tricks, like spinning or hopping onto a stool."]],
+   ["Sit",["Hold a treat just above their nose.","Slowly lift it up and back over their head so their bottom lowers.","Say “yes” the moment they sit and reward.","Add the word “sit” once it’s reliable."]],
+   ["High five",["Ask for a sit.","Hold a treat in your closed fist at chest height.","When they lift a paw to touch your hand, say “yes” and reward.","Later hold up an open palm and add “high five”."]],
+   ["Carrier calm",["Leave the carrier out with a blanket inside and the door open.","Drop treats near it, then inside, so it becomes a nice place.","Close the door for a few seconds, then reward and open.","Build up the time, then try a short car ride."]]];
+  var CAT_CARE=[
+   ["Food and water","Choose a complete cat food suited to their age, and always have fresh water. Watch portions, as indoor cats gain weight easily."],
+   ["Litter box","Scoop daily. A common rule is one box per cat plus one extra, in quiet spots away from food. Sudden accidents can mean illness, so tell your vet."],
+   ["Vet care","Vaccinations, flea and worm prevention, and yearly check-ups. Ask about microchipping and dental care."],
+   ["Dangerous things","Lilies are extremely toxic to cats, even the pollen or the vase water. Onions, garlic, chocolate, caffeine, alcohol and many human medicines are also dangerous. Call a vet right away if you suspect poisoning."],
+   ["Play and scratching","Give scratching posts, climbing spots and daily play with wand toys. It keeps indoor cats fit and calm and protects your furniture."]];
+  var BIRD_MS=[
+   ["Hatchling (first weeks)","Chicks hatch blind and nearly naked, and are fed by their parents or hand-fed by a breeder. Pin feathers soon start to grow."],
+   ["Fledging","Small parrots such as budgies and cockatiels leave the nest at about 4–8 weeks (larger parrots take months). They flap, hop and learn to fly."],
+   ["Weaning","Soon after fledging, the young bird starts eating on its own and is fed less. Never rush this stage."],
+   ["3–12 months","Curious and learning fast. The first moult brings in adult feathers, and many birds start copying sounds and words. Bonding with you is easiest now."],
+   ["Maturity","Budgies and cockatiels mature at roughly 6–12 months, large parrots at about 3–7 years. Hormones can bring moodiness, nipping and nesting behaviour."],
+   ["Adult years","Lifespan varies hugely: about 5–10 years for budgies, 15–20 for cockatiels, and 50 years or more for some large parrots. Plan for the long term."],
+   ["Senior years","Slower and quieter, and prone to arthritis or weight changes. Birds hide illness, so regular avian vet check-ups matter."]];
+  var BIRD_TR=[
+   ["Step up",["Offer a finger or a hand-held perch just above their feet, pressing gently against the lower belly.","Say “up” as they step on, then give a treat.","Practise inside the cage first, then in a safe small room.","Never grab. Let them choose to step."]],
+   ["Target training",["Hold a chopstick or pen near their beak.","When they touch it, say “yes” (or click) and give a treat.","Slowly move the target so they follow it.","Use it to guide them to perches or into a carrier."]],
+   ["Come to you (recall)",["Practise only in a safe room with windows, doors and fans off.","Start with your hand a short distance away and say “come”.","Reward each landing, then increase the distance bit by bit.","Never let a bird fly loose outdoors without proper training and a harness."]],
+   ["Wave",["Start with a reliable step up.","Hold a treat and slowly raise it. When they lift a foot, say “yes” and reward.","Reward higher lifts until they wave.","Add the word “hello” or “wave”."]],
+   ["Talking",["Repeat one short word in a clear, cheerful voice during calm moments.","Use it at the same time each day, like “hello” when you uncover the cage.","Reward any attempt with attention.","Some species and individuals talk far more than others."]]];
+  var BIRD_CARE=[
+   ["Food","Most pet birds do best on a pellet-based diet with fresh vegetables, a little fruit and fewer seeds. Ask your avian vet what suits your species. Always keep fresh water."],
+   ["Dangerous foods","Avocado, chocolate, caffeine, alcohol, onion, garlic and salty foods are toxic to birds. Never feed them."],
+   ["Air and fumes","Fumes from non-stick (PTFE or Teflon) cookware can kill birds quickly. Also keep smoke, aerosols, scented candles and strong cleaners away from them."],
+   ["Cage and sleep","Give the biggest cage you can, with perches of different sizes, safe toys and daily time out of the cage. Birds need about 10–12 hours of quiet, dark sleep."],
+   ["Spotting illness","Birds hide illness. See an avian vet if you notice fluffed feathers for long periods, sitting on the cage floor, eating less, or changed droppings."]];
+  var LIZ_MS=[
+   ["Hatchling (first months)","Tiny and fast-growing, and eating small insects often. Handle gently and only for short times while they settle."],
+   ["Juvenile (about 3–12 months)","Rapid growth means frequent shedding and a big appetite. The right heat, UVB light and calcium matter most now."],
+   ["Shedding","Lizards shed their skin in patches as they grow. Leopard geckos usually eat their shed skin. Never pull stuck skin; ask a vet if it doesn’t come off."],
+   ["Reaching adult size","Many pet lizards are adults at about 1–2 years, for example bearded dragons at around 12–18 months. Bearded dragons then eat more greens and fewer insects."],
+   ["Brumation (some species)","Adult bearded dragons may slow down, eat little and sleep a lot for weeks or months, usually in winter. Check with a reptile vet that it is brumation and not illness."],
+   ["Adult years","Lifespans vary: roughly 8–12 years for bearded dragons and 15–20 years for leopard geckos. Keep up yearly exotic-vet check-ups."],
+   ["Senior years","Slower, thinner or less hungry can be normal ageing but can also mean illness. See a reptile vet."]];
+  var LIZ_TR=[
+   ["Settling in",["Give a new lizard about a week with no handling.","In that week, just feed and clean quietly.","Talk softly and move slowly near the enclosure.","Then begin short handling sessions."]],
+   ["First handling",["Approach from the side, not from above, which looks like a predator.","Slide your hand under their belly and support the whole body.","Keep sessions to about 5–10 minutes, then build up.","Never grab or pull the tail. Many geckos can drop it."]],
+   ["Tweezers feeding",["Offer an insect with feeding tweezers at the same time each day.","Let them come to the food, and move a little farther away each time.","They begin to link you with food and to approach.","Later try feeding from your hand."]],
+   ["Daily routine",["Feed, change water and handle at similar times each day, as reptiles feel safer with routine.","Watch for stress: a black beard, puffing up, hissing or running along the glass.","If you see stress, stop and try again later.","Wash your hands before and after handling, as reptiles can carry salmonella."]]];
+  var LIZ_CARE=[
+   ["Heat and light","Lizards need a warm basking spot and a cooler side, checked with thermometers. Many daytime species, such as bearded dragons, also need UVB lighting, replaced on the maker’s schedule. Check exact temperatures for your species with a reptile vet or a reliable guide."],
+   ["Food","Most eat gut-loaded insects dusted with calcium, and bearded dragons also need fresh greens. Don’t feed wild-caught insects (pesticides), and never fireflies, which are toxic to bearded dragons."],
+   ["Water and humidity","Offer fresh water daily. Some species, such as leopard geckos, need a humid hide to shed properly. Check what your species needs."],
+   ["Cleaning","Spot clean waste daily and deep clean the enclosure regularly. Wash your hands after touching the lizard or its enclosure."],
+   ["Signs of illness","See an exotic vet if you notice weight loss, swollen limbs or jaw, trouble moving, stuck shed, runny stools or a lizard that stops eating. Weak bones can come from too little calcium or UVB."]];
+  var HAM_MS=[
+   ["0–2 weeks","Pups are born hairless and blind and rely on their mum. Leave the nest alone as much as possible so she feels safe."],
+   ["2–3 weeks","Fur grows and eyes open at around 2 weeks. Pups start nibbling solid food while still nursing."],
+   ["3–4 weeks","Weaned and independent. They explore, burrow and are most active at night."],
+   ["5–8 weeks","Ready for a new home from about 5–8 weeks. Syrian hamsters must live alone by this age because they fight. Dwarf hamsters can fight too, so watch closely and keep a spare cage."],
+   ["2–3 months","Fully grown. Their routine settles into sleeping through the day and running at night."],
+   ["Adult years","Hamsters have short lives: roughly 2–3 years for Syrians and 1.5–2 years for dwarf species."],
+   ["Senior (from about 18 months)","Slower, thinner and sleepier, and more likely to get lumps. Take any lump, weight loss or change to a small-animal vet."]];
+  var HAM_TR=[
+   ["Hand-taming",["Let them sniff your still hand in the cage for a few minutes each day.","Then offer a treat on your open palm.","Once they climb on, scoop them with both hands over a soft surface, so a fall is short.","Never grab from above."]],
+   ["Come to hand",["Say their name and “come” each time you offer a treat.","Hold your hand slightly away so they walk to it.","Increase the distance bit by bit.","Reward every time."]],
+   ["Spin",["Hold a treat near their nose.","Slowly move it in a small circle so they turn.","Say “yes” and reward when they complete a turn.","Add the word “spin”."]],
+   ["Stand up",["Hold a treat just above their head.","Wait for them to rise on their back legs.","Say “yes”, then reward.","Practise a little each evening."]],
+   ["Tunnel run",["Put a clear tube or tunnel in a safe play area.","Place a treat at the far end to lure them through.","Reward and repeat.","Always supervise outside the cage."]]];
+  var HAM_CARE=[
+   ["Home","As large a cage as you can, with deep bedding (about 15–20 cm or 6–8 in) for burrowing. Avoid small starter cages, and keep it away from drafts and direct sun."],
+   ["Wheel","A solid-surface wheel big enough to keep their back straight: usually 20–30 cm for Syrians and about 16–20 cm for dwarfs. Avoid wire or rung wheels, which can hurt feet."],
+   ["Food","A good hamster mix plus small amounts of fresh vegetables, and fresh water daily. Avoid citrus, onion, garlic, chocolate and sugary foods. Chew toys keep their teeth healthy."],
+   ["Cleaning","Spot clean wet areas daily and do a partial clean weekly, so you don’t remove all their familiar scent. Offer a dish of hamster-safe sand to roll in, and never bathe them in water."],
+   ["When to see a vet","Small-animal vets treat hamsters. Go for diarrhoea or a wet bottom, overgrown teeth, lumps, weight loss, or a hamster that stays inactive when it should be awake."]];
+
+  var ANIMALS={
+   dog:{name:"🐶 Dogs",noun:"dogs",vet:"vet",ms:MILESTONES,trainLabel:"🦴 Teach a trick",train:TRICKS,care:DOG_CARE,
+     trainIntro:"Keep sessions to about 5 minutes, use tiny treats, reward good tries, and finish on a win. Never punish."},
+   cat:{name:"🐱 Cats",noun:"cats",vet:"vet",ms:CAT_MS,trainLabel:"🐾 Teach a trick",train:CAT_TR,care:CAT_CARE,
+     trainIntro:"Cats learn well with tiny treats and short sessions (3–5 minutes), ideally before a meal. Never punish; just stop and try again later."},
+   bird:{name:"🐦 Birds",noun:"pet birds",vet:"avian vet",ms:BIRD_MS,trainLabel:"🪶 Teach a trick",train:BIRD_TR,care:BIRD_CARE,
+     trainIntro:"Use a favourite treat (such as millet), keep sessions to a few minutes, and never force or chase. Learn their body language: fluffed feathers or pinned eyes mean back off."},
+   lizard:{name:"🦎 Lizards",noun:"lizards",vet:"reptile vet",ms:LIZ_MS,trainLabel:"🤲 Handling & bonding",train:LIZ_TR,care:LIZ_CARE,
+     trainIntro:"Lizards don’t learn tricks like dogs, but they can learn to trust you. Go slowly and keep sessions short. This guide mainly covers bearded dragons and leopard geckos."},
+   hamster:{name:"🐹 Hamsters",noun:"hamsters",vet:"small-animal vet",ms:HAM_MS,trainLabel:"🌻 Teach a trick",train:HAM_TR,care:HAM_CARE,
+     trainIntro:"Hamsters are most awake in the evening, so train then. Use tiny treats like a sunflower seed or a bit of vegetable, keep sessions to a few minutes, and never wake them up."}};
+  var animal="dog",section="ms";
+  function acc(title,body){var d=el("details","acc");d.appendChild(el("summary",null,title));
+    if(Array.isArray(body)){var ol=el("ol");body.forEach(function(x){ol.appendChild(el("li",null,x))});d.appendChild(ol)}else d.appendChild(el("p",null,body));return d}
+  function renderLearn(){
+    var A=ANIMALS[animal],b=$("learnBody");b.innerHTML="";
+    Array.prototype.forEach.call($("animalTabs").children,function(c){c.setAttribute("aria-pressed",c.dataset.k===animal)});
+    $("lTr").textContent=A.trainLabel;
+    $("lMs").setAttribute("aria-pressed",section==="ms");$("lTr").setAttribute("aria-pressed",section==="tr");$("lCare").setAttribute("aria-pressed",section==="care");
+    var intro,items;
+    if(section==="ms"){intro="What many "+A.noun+" do at each stage. Every one is different and species vary, so ask your "+A.vet+" if you’re unsure.";items=A.ms}
+    else if(section==="tr"){intro=A.trainIntro;items=A.train}
+    else{intro="The basics. Needs vary by species and by animal, so check with your "+A.vet+".";items=A.care}
+    b.appendChild(el("p","sub",intro));
+    items.forEach(function(m){b.appendChild(acc(m[0],m[1]))});
+  }
+  Object.keys(ANIMALS).forEach(function(k){var bt=el("button",null,ANIMALS[k].name);bt.dataset.k=k;bt.onclick=function(){animal=k;renderLearn()};$("animalTabs").appendChild(bt)});
+  $("lMs").onclick=function(){section="ms";renderLearn()};$("lTr").onclick=function(){section="tr";renderLearn()};$("lCare").onclick=function(){section="care";renderLearn()};
+  renderLearn();
+
+  // ---------- AI VET HELPER (calls /api/ai-vet on main.py, or the ai-vet edge function) ----------
+  var RED=/poison|toxin|chocolate|xylitol|grape|raisin|lil(y|ies)|bloat|swollen (belly|stomach)|can.?t breathe|struggling to breathe|gasping|seizure|collaps|unconscious|hit by a car|heavy bleeding|heatstroke|overheat|egg.?bound|straining to (pee|urinate)|can.?t (pee|urinate)|fumes|teflon/i;
+  var TYPE_NAMES={dog:"Dog",cat:"Cat",bird:"Bird",lizard:"Lizard",hamster:"Hamster",other:"Pet"};
+  var aiTouched=false,aiInfo={},aiSig="",aiBlob=null,aiPrevUrl=null;
+  // Where the AI request goes: AI_URL (main.py fills it in when it serves this page). If the page was opened some other way
+  // (double-clicked file, another localhost port) use the local server on port 8000. Only a real hosted site uses the edge function.
+  var HOSTED=location.protocol==="https:"&&!/^(localhost|127\.0\.0\.1)$/.test(location.hostname);
+  var AI_ENDPOINT=AI_URL||(HOSTED?"":"http://localhost:8000/api/ai-vet");
+
+  // "2 years 3 months", "5 months", "3 weeks" from a birthday
+  function ageText(iso){
+    var b=new Date(iso+"T00:00:00"),n=new Date();if(isNaN(b)||b>n)return "";
+    var months=(n.getFullYear()-b.getFullYear())*12+n.getMonth()-b.getMonth();if(n.getDate()<b.getDate())months--;
+    if(months<0)months=0;
+    if(months<2){var w=Math.floor((n-b)/6048e5);return w<=0?"newborn":w+" week"+(w===1?"":"s")}
+    if(months<24)return months+" months";
+    var y=Math.floor(months/12),m=months%12;return y+" year"+(y===1?"":"s")+(m?" "+m+" month"+(m===1?"":"s"):"");
+  }
+  // every pet in your own milestones (newest first) with the pet type and birthday saved on any of its posts
+  function petInfo(){
+    var info={};
+    rows.filter(function(p){return p.user_id===uid}).forEach(function(p){
+      var i=info[p.pet]||(info[p.pet]={species:"",birth:""});
+      if(!i.species&&p.species)i.species=p.species;
+      if(!i.birth&&p.birth_date)i.birth=p.birth_date;
+    });
+    return info;
+  }
+  function fillPetNames(){var dl=$("petNames");dl.innerHTML="";Object.keys(petInfo()).forEach(function(n){var o=el("option");o.value=n;dl.appendChild(o)})}
+  // typing a pet you already have fills in its type and birthday on the milestone form
+  $("pet").addEventListener("change",function(){
+    if(editId)return;var i=petInfo()[this.value.trim()];if(!i)return;
+    if(!$("species").value&&i.species)$("species").value=i.species;
+    if(!$("birth").value&&i.birth)$("birth").value=i.birth;
+  });
+
+  // "Select pet": loads the animal type and age of the chosen pet
+  function loadPet(){
+    var n=$("aiPet").value,i=aiInfo[n];
+    if(!n||!i){$("aiHint").textContent="Not in your milestones? Choose the animal type and age yourself.";return}
+    var age=i.birth?ageText(i.birth):"";
+    $("aiType").value=i.species||"";$("aiAge").value=age;
+    var known=[i.species?TYPE_NAMES[i.species]:"",age].filter(Boolean);
+    $("aiHint").textContent=known.length?"Loaded from your milestones: "+n+" · "+known.join(" · "):n+" has no pet type or birthday saved yet. Add them on a milestone, or fill them in here.";
+  }
+  function petSig(){var n=$("aiPet").value,i=aiInfo[n];return n+"|"+(i?i.species+"|"+i.birth:"")}
+  function fillAiPets(){
+    var sel=$("aiPet"),cur=sel.value;aiInfo=petInfo();var names=Object.keys(aiInfo);
+    sel.innerHTML="";var o=el("option",null,"Another pet (not in my milestones)");o.value="";sel.appendChild(o);
+    names.forEach(function(n){var x=el("option",null,n);x.value=n;sel.appendChild(x)});
+    sel.value=names.indexOf(cur)>=0?cur:((!aiTouched&&names.length)?names[0]:"");
+    if(petSig()!==aiSig){aiSig=petSig();loadPet()}
+  }
+  $("aiPet").addEventListener("change",function(){aiTouched=true;aiSig=petSig();loadPet()});
+
+  // optional photo: shrunk in the browser (same helper as milestone photos) and sent as base64
+  function blobToB64(b){return new Promise(function(res,rej){var r=new FileReader();r.onload=function(){res(String(r.result).split(",")[1])};r.onerror=function(){rej(new Error("Couldn’t read that image."))};r.readAsDataURL(b)})}
+  function clearAiPhoto(){aiBlob=null;$("aiPhoto").value="";if(aiPrevUrl)URL.revokeObjectURL(aiPrevUrl);aiPrevUrl=null;$("aiPrevRow").hidden=true}
+  $("aiPhoto").addEventListener("change",async function(){
+    var f=this.files[0];if(!f){clearAiPhoto();return}
+    $("aiErr").textContent="";
+    if(f.type.indexOf("image/")!==0){clearAiPhoto();$("aiErr").textContent="Please choose an image file.";return}
+    try{aiBlob=await shrink(f);if(aiPrevUrl)URL.revokeObjectURL(aiPrevUrl);aiPrevUrl=URL.createObjectURL(aiBlob);$("aiPrev").src=aiPrevUrl;$("aiPrevRow").hidden=false}
+    catch(e){clearAiPhoto();$("aiErr").textContent=e.message}
+  });
+  $("aiClear").onclick=clearAiPhoto;
+
+  // the answer: one card per labelled section (the labels are the ones the AI is told to use in the server prompt)
+  var HEADS=["Urgency","What I can see","Possible issues","Suggested fix","See a vet if"];
+  function renderAnswer(text){
+    var box=$("aiOut"),secs=[],cur=null;box.innerHTML="";
+    text.split("\n").forEach(function(line){
+      var m=/^\s*(Urgency|What I can see|Possible issues|Suggested fix|See a vet if)\s*:\s*(.*)$/i.exec(line);
+      if(m){cur={h:HEADS.filter(function(x){return x.toLowerCase()===m[1].toLowerCase()})[0],body:m[2]?[m[2]]:[]};secs.push(cur)}
+      else if(line.trim()){if(!cur){cur={h:"",body:[]};secs.push(cur)}cur.body.push(line.trim())}
+    });
+    if(!secs.length)secs=[{h:"",body:[text]}];
+    secs.forEach(function(s){
+      var d=el("div","sec");if(s.h)d.appendChild(el("h3",null,s.h));
+      if(s.h==="Urgency"&&s.body.length){var u=s.body[0].toLowerCase();
+        d.appendChild(el("span","urg "+(u.indexOf("emergency")===0?"urg-e":u.indexOf("24 hours")>=0?"urg-w":"urg-ok"),s.body[0]));s.body.slice(1).forEach(function(l){d.appendChild(el("p",null,l))})}
+      else s.body.forEach(function(l){d.appendChild(el("p",null,l))});
+      box.appendChild(d);
+    });
+    box.hidden=false;
+  }
+
+  function aiFail(r){
+    var e=r.error||{};
+    if(r.data&&r.data.error)return r.data.error;
+    if(r.data&&r.data.detail)return "The form wasn’t accepted. Check the fields and try again.";
+    if(r.network&&AI_ENDPOINT)return "Couldn’t reach the Pawprints server ("+AI_ENDPOINT+"). In Terminal, run  python run.py  in the Pawprints folder, then open http://localhost:8000 in your browser (not the file itself) and try again.";
+    if(r.network||e.name==="FunctionsFetchError")return "Couldn’t reach the AI vet helper. Start the Pawprints server (python run.py) and open http://localhost:8000, or deploy the ai-vet function.";
+    if(e.context&&e.context.status===404)return "The ai-vet function isn’t deployed yet. See the README.";
+    return "The AI vet helper isn’t available right now. If it’s urgent, call a vet.";
+  }
+  $("aiForm").addEventListener("submit",async function(ev){
+    ev.preventDefault();var q=$("aiQ").value.trim(),type=$("aiType").value;
+    if(!type){$("aiErr").textContent="Choose the animal type.";return}
+    if(q.length<5){$("aiErr").textContent="Tell me a bit more about the issue.";return}
+    $("aiErr").textContent="";$("aiOut").hidden=true;$("aiAlert").hidden=!RED.test(q);$("aiGo").disabled=true;
+    var r;
+    try{
+      var payload={question:q,pet_type:type,pet_name:$("aiPet").value,age:$("aiAge").value.trim(),breed:$("aiBreed").value.trim()};
+      if(aiBlob)payload.image={mime_type:"image/jpeg",data:await blobToB64(aiBlob)};
+      if(AI_ENDPOINT){
+        var sess=(await sb.auth.getSession()).data.session;
+        var resp=await fetch(AI_ENDPOINT,{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+sess.access_token},body:JSON.stringify(payload)});
+        r={data:await resp.json().catch(function(){return null})};
+      }else r=await sb.functions.invoke("ai-vet",{body:payload});
+    }catch(e){r={error:e,network:true}}
+    // the edge function reports errors (limit reached, bad input) as non-2xx responses: read their message
+    if(r.error&&r.error.context&&r.error.context.json){try{r.data=await r.error.context.json()}catch(e){}}
+    $("aiGo").disabled=false;
+    if(r.error||!r.data||r.data.error||r.data.detail){console.warn("AI vet helper request failed",r);$("aiErr").textContent=aiFail(r);return}
+    renderAnswer(r.data.answer);
+  });
+
+  // ---------- FIND PET HELP (Google Maps searches) ----------
+  var coords=null;
+  var FINDS=[["🩺 Vets","veterinarian"],["🚨 Emergency vets","24 hour emergency vet"],["✂️ Groomers","dog groomer"],["🛍️ Pet stores","pet store"],["🎓 Dog trainers","dog trainer"]];
+  function finds(){
+    var area=$("area").value.trim(),box=$("finds");box.innerHTML="";
+    FINDS.forEach(function(x){
+      var q=x[1]+(area?" in "+area:coords?" near "+coords:" near me");
+      var a=el("a","btnlink",x[0]);a.href="https://www.google.com/maps/search/?api=1&query="+encodeURIComponent(q);
+      a.target="_blank";a.rel="noopener";box.appendChild(a)});
+  }
+  $("area").addEventListener("input",finds);
+  $("locBtn").onclick=function(){
+    if(!navigator.geolocation){$("locMsg").textContent="Location isn’t available in this browser. Type your area instead.";return}
+    navigator.geolocation.getCurrentPosition(function(p){coords=p.coords.latitude.toFixed(4)+","+p.coords.longitude.toFixed(4);
+      $("locMsg").textContent="Using your current location.";finds()},
+      function(){$("locMsg").textContent="Couldn’t get your location. Type your area instead."});
+  };
+  finds();
+  $("filter").addEventListener("change",render);
+  setSignup(false);
+})();
+</script>
+</body>
+</html>
